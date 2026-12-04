@@ -20,7 +20,7 @@ const projects = [
   {
     name: 'Baulchino',
     description: 'A website that hosts resources to help Mandarin Chinese learners.',
-    href: 'https://baulchino.com',
+    href: 'https://www.baulchino.com',
     linkLabel: 'Visit Baulchino',
     image: '/baulchino.png',
     alt: 'Screenshot of the Baulchino homepage',

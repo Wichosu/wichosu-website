@@ -93,14 +93,22 @@ Then run it with `NEXT_PUBLIC_SITE_URL` and the runtime database URL set.
 
 ## Deployment
 
-Production is a Coolify app that builds the `main` branch with the Nixpacks build pack and the build command `pnpm run migrate && pnpm run build`. Pushes to `develop` do not deploy, and `main` is protected by a pull request rule, so the flow is develop → pull request → merge → deploy.
+Production is a Coolify app that builds the `main` branch with the **Railpack** build pack. Pushes to `develop` do not deploy, and `main` is protected by a pull request rule, so the flow is develop → pull request → merge → deploy.
 
-Two things to keep in mind:
+Railpack reads the toolchain from the repository: `packageManager` pins pnpm 10.27.0, and `railpack.json` pins Node 22. Leave Coolify's **Install Command**, **Build Command**, and **Start Command** fields empty so the generated plan is used. Coolify stores those overrides per application, and they survive a build-pack switch — a stale `pnpm run migrate && pnpm run build` override is what failed the first Railpack deploy.
 
-- `pnpm-workspace.yaml` must keep a `packages` key. Nixpacks installs pnpm 9, which refuses a workspace file that only declares `onlyBuiltDependencies` (`packages field missing or empty`); pnpm 10 tolerates it, so the mismatch is invisible locally.
-- `package.json` declares `packageManager: pnpm@10.27.0` so tooling that honours the field (Corepack, Nixpacks) uses the same pnpm as local development. It is not a substitute for the `packages` key: an already-running pnpm 9.15.9 does not switch versions here, and still needs that key to install.
+Migrations do not run during the build. A build container is not attached to the app's Docker network, so `DATABASE_URL` (a Coolify service hostname) does not resolve there and `payload migrate` exits with `getaddrinfo ENOTFOUND`. Instead `pnpm start` runs `payload migrate` before `next start`: the new container applies migrations with the database reachable, and a failed migration stops the container rather than serving code against an old schema. (If a database ever has a dev-mode migration marker, `payload migrate` asks for confirmation first; production databases are never pushed in dev mode, so only local `pnpm start` can hit that.)
 
-`Dockerfile` is a self-contained alternative to Nixpacks: it installs, runs migrations, builds, and serves the standalone output. Coolify does not use it today. To switch, set the app's build pack to Dockerfile and drop the Nixpacks build command; the image needs `PAYLOAD_SECRET` and `DATABASE_URL` as build arguments because migrations run during the build.
+`pnpm-workspace.yaml` must keep a `packages` key. The old Nixpacks image shipped pnpm 9, which refuses a workspace file that only declares `onlyBuiltDependencies` (`packages field missing or empty`); Railpack uses the pinned pnpm 10, which tolerates the omission, but there is no reason to depend on that.
+
+`Dockerfile` is a self-contained alternative to Railpack: it installs, builds, and serves the standalone output. Coolify does not use it. It does not run migrations either, for the same no-network reason, so apply them from the builder stage once the container can reach Postgres:
+
+```bash
+docker build --target builder -t wichosu-migrate .
+docker run --rm --env-file .env --network <app-network> wichosu-migrate pnpm run migrate
+```
+
+The image takes `PAYLOAD_SECRET` and `DATABASE_URL` as build arguments only because `next build` imports `payload.config.ts`, which throws without them.
 
 ## Project layout
 
