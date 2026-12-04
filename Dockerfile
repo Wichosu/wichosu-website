@@ -23,15 +23,19 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # The Payload config fails fast when these are missing, and `next build` imports it.
+# They only need to be set for the build; the running container gets the real
+# values from its environment.
 ARG PAYLOAD_SECRET
 ARG DATABASE_URL
 ENV PAYLOAD_SECRET=${PAYLOAD_SECRET}
 ENV DATABASE_URL=${DATABASE_URL}
 
-# Coolify's Nixpacks build runs this as a build command; the image needs it too,
-# because the standalone runner has no Payload CLI to migrate with.
-RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate && pnpm run migrate
-
+# No migrations in the build. A Docker build is not attached to the app network,
+# so the Coolify Postgres hostname does not resolve and `payload migrate` fails.
+# Coolify/Railpack runs migrations at container start via `pnpm start`. For this
+# image, run them once from the builder stage with database access:
+#   docker build --target builder -t wichosu-migrate .
+#   docker run --rm --env-file .env --network <app-network> wichosu-migrate pnpm run migrate
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate && pnpm run build
 
 # Production image, copy all the files and run next

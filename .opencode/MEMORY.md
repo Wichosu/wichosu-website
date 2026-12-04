@@ -9,8 +9,11 @@
 
 ## Deployment
 
-- **Coolify builds `main`, not `develop` (2026-11-11):** the app deploys the `main` branch with the Nixpacks build pack and the build command `pnpm run migrate && pnpm run build`, so a push to `develop` alone never deploys. `main` is protected by a ruleset ("Changes must be made through a pull request", GH013) — the flow is develop → PR → merge → auto-deploy.
-- **Nixpacks' pnpm 9 rejects a workspace file with no `packages` key (2026-11-11):** Nixpacks installs pnpm 9.15.9, which aborts `pnpm i --frozen-lockfile` with `packages field missing or empty` when `pnpm-workspace.yaml` has only `onlyBuiltDependencies`; pnpm 10 tolerates the omission, so it never surfaced locally. Keep `packages: ['.']` in that file — the lockfile is unaffected. The repo's `Dockerfile` (pnpm 10.27.0, standalone) is not what Coolify builds.
+- **Coolify builds `main`, not `develop` (2026-11-11):** a push to `develop` alone never deploys. `main` is protected by a ruleset ("Changes must be made through a pull request", GH013) — the flow is develop → PR → merge → auto-deploy. The app uses the **Railpack** build pack since 2026-12-04 (migrated off Nixpacks).
+- **Clear Coolify's command overrides after switching build packs (2026-12-04):** the Install/Build/Start Command fields are stored per application and survive the switch. A stale `pnpm run migrate && pnpm run build` build command broke the first Railpack deploy; the generated plan is correct (`pnpm install --frozen-lockfile`, `pnpm run build`, `pnpm start`).
+- **Never run `payload migrate` during the image build (2026-12-04):** build containers are not on the app's Docker network, so the Coolify Postgres hostname fails with `getaddrinfo ENOTFOUND <service-id>`. Migrations run in `pnpm start` (before `next start`), where the DB is reachable and a failure stops the container. Coolify's pre-deployment command runs in the _old_ container, and post-deployment failures are only logged. `payload migrate` prompts (and hangs with no TTY) if `payload_migrations` has a dev-mode row (`batch = -1`); only a dev-mode push creates one, so production does not — the local dev DB does.
+- **Node is pinned to 22 by `railpack.json` (2026-12-04):** Railpack resolved `engines.node: '>=20.9.0'` to Node 20.20.2 (EOL) instead of a current LTS. Node version comes from `railpack.json` `packages.node`; pnpm comes from `packageManager` (10.27.0).
+- **`pnpm-workspace.yaml` keeps `packages: ['.']` (2026-11-11):** Nixpacks' pnpm 9.15.9 aborted `pnpm i --frozen-lockfile` with `packages field missing or empty` when the file had only `onlyBuiltDependencies`; pnpm 10 tolerates the omission. Keep the key rather than depend on that. The repo's `Dockerfile` is a fallback; Coolify builds with Railpack.
 
 ## Payload access
 
