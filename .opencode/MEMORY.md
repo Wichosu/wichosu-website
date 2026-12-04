@@ -22,6 +22,10 @@
 - **The 17px body size is `--text-body`, not `--text-base` (2026-11-10):** `text-base` is Tailwind's built-in font-size, so a `--text-base` token is unreachable. Cream text on terracotta must be `text-[var(--color-base)]` for the same reason.
 - **The article drop cap comes from `.article-body > p:first-of-type::first-letter` (2026-11-10):** content that starts with a heading, list or image silently gets no drop cap — that selector is the only thing drawing it.
 
+## Content
+
+- **The contact CTA is deliberately gone (2026-12-03):** the homepage no longer ends with "Have something in mind?", and the navbar has no Contact link — its only target was that section's anchor. Email stays in the hero and footer but is not promoted; do not restore the CTA or the nav item without asking.
+
 ## Frontend images
 
 - **CMS images use `next/image` with `unoptimized` (2026-11-05):** image fields are free-text URLs from arbitrary hosts, and `next/image` throws for hosts missing from `images.remotePatterns`. `ContentImage` wraps this; keep `unoptimized` for CMS-sourced sources.
