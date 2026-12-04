@@ -28,11 +28,36 @@ if (!databaseUrl) {
 
 /**
  * Payload only accepts cookie-authenticated requests whose `Origin` is listed in
- * `csrf`. In development the admin panel is usually reached on localhost, which
- * is not the production `SITE_URL`.
+ * `csrf`. A request from any other origin is treated as unauthenticated, so the
+ * admin can still read public documents but every save fails with
+ * "You are not allowed to perform this action."
+ *
+ * The admin is served on more than one origin: the apex domain, its `www`
+ * alias, and — in development — whatever port `next dev` was started on. This
+ * project uses 3100 because another app holds 3000. Any further origin (a
+ * Coolify preview URL, for example) can be added through the comma-separated
+ * `CSRF_ORIGINS` environment variable.
  */
+const site = new URL(SITE_URL)
+const siteOrigins = [site.origin]
+
+if (!site.hostname.startsWith('www.')) {
+  siteOrigins.push(`${site.protocol}//www.${site.host}`)
+}
+
+const configuredCsrfOrigins = (process.env.CSRF_ORIGINS ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
+const devPorts = ['3000', '3100', process.env.PORT].filter((port): port is string => Boolean(port))
+
 const devCsrfOrigins =
-  process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000']
+  process.env.NODE_ENV === 'production'
+    ? []
+    : devPorts.flatMap((port) => [`http://localhost:${port}`, `http://127.0.0.1:${port}`])
+
+const csrf = [...new Set([...siteOrigins, ...configuredCsrfOrigins, ...devCsrfOrigins])]
 
 export default buildConfig({
   admin: {
@@ -45,7 +70,7 @@ export default buildConfig({
   editor: lexicalEditor(),
   secret,
   serverURL: SITE_URL,
-  csrf: [SITE_URL, ...devCsrfOrigins],
+  csrf,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
