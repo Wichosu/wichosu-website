@@ -8,6 +8,9 @@ test.describe('Frontend', () => {
 
     const heading = page.locator('h1').first()
     await expect(heading).toContainText("Hi, I'm Wichosu")
+
+    // The contact CTA was removed deliberately.
+    await expect(page.getByText('Have something in mind?')).toHaveCount(0)
   })
 
   test('exposes every destination in the primary navigation', async ({ page }) => {
@@ -18,8 +21,9 @@ test.describe('Frontend', () => {
     await expect(nav.getByRole('link', { name: 'Writing' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Book reviews' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Projects' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Ko-fi' })).toBeVisible()
+    // The contact CTA was removed on purpose; no dead anchor should linger in the nav.
+    await expect(nav.getByRole('link', { name: 'Contact' })).toHaveCount(0)
   })
 
   test('navigates to the writing archive and marks it current', async ({ page }) => {
@@ -59,7 +63,7 @@ test.describe('Frontend', () => {
     await page.goto('/')
 
     const nav = page.getByRole('navigation', { name: 'Primary' })
-    await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Ko-fi' })).toBeVisible()
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
