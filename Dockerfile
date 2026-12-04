@@ -28,6 +28,10 @@ ARG DATABASE_URL
 ENV PAYLOAD_SECRET=${PAYLOAD_SECRET}
 ENV DATABASE_URL=${DATABASE_URL}
 
+# Coolify's Nixpacks build runs this as a build command; the image needs it too,
+# because the standalone runner has no Payload CLI to migrate with.
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate && pnpm run migrate
+
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate && pnpm run build
 
 # Production image, copy all the files and run next

@@ -16,7 +16,6 @@ const links: NavLink[] = [
   { label: 'Writing', href: '/blog', prefix: '/blog' },
   { label: 'Book reviews', href: '/book-review', prefix: '/book-review' },
   { label: 'Projects', href: '/#projects' },
-  { label: 'Contact', href: '/#contact' },
 ]
 
 const externalLinkProps = {

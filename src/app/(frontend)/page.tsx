@@ -236,26 +236,6 @@ export default async function HomePage() {
           </div>
         </section>
       </Wrap>
-
-      <section id="contact" className="scroll-mt-m border-y border-line bg-surface">
-        <Wrap className="flex flex-col items-start gap-l py-2xl md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className="font-display text-2xl leading-tight text-ink">
-              Have something in mind?
-            </h2>
-            <p className="mt-xs max-w-[52ch] text-body leading-relaxed text-ink-2">
-              Tell me what you are building. I answer every message, though it can take me a while.
-            </p>
-          </div>
-
-          <a
-            href="mailto:wichosubuilds@gmail.com"
-            className="inline-block bg-accent px-m py-s text-xs tracking-[0.14em] text-[var(--color-base)] uppercase transition-opacity duration-150 hover:opacity-90"
-          >
-            wichosubuilds@gmail.com
-          </a>
-        </Wrap>
-      </section>
     </>
   )
 }
