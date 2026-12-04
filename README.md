@@ -91,6 +91,17 @@ docker build \
 
 Then run it with `NEXT_PUBLIC_SITE_URL` and the runtime database URL set.
 
+## Deployment
+
+Production is a Coolify app that builds the `main` branch with the Nixpacks build pack and the build command `pnpm run migrate && pnpm run build`. Pushes to `develop` do not deploy, and `main` is protected by a pull request rule, so the flow is develop → pull request → merge → deploy.
+
+Two things to keep in mind:
+
+- `pnpm-workspace.yaml` must keep a `packages` key. Nixpacks installs pnpm 9, which refuses a workspace file that only declares `onlyBuiltDependencies` (`packages field missing or empty`); pnpm 10 tolerates it, so the mismatch is invisible locally.
+- `package.json` declares `packageManager: pnpm@10.27.0` so tooling that honours the field (Corepack, Nixpacks) uses the same pnpm as local development. It is not a substitute for the `packages` key: an already-running pnpm 9.15.9 does not switch versions here, and still needs that key to install.
+
+`Dockerfile` is a self-contained alternative to Nixpacks: it installs, runs migrations, builds, and serves the standalone output. Coolify does not use it today. To switch, set the app's build pack to Dockerfile and drop the Nixpacks build command; the image needs `PAYLOAD_SECRET` and `DATABASE_URL` as build arguments because migrations run during the build.
+
 ## Project layout
 
 ```
