@@ -18,6 +18,12 @@
 ## Payload access
 
 - **Public collections need explicit `access.read` (2026-11-05):** Payload's default is authenticated-only, so `BookReview` and `Category` returned 401 to anonymous REST/GraphQL until `read: () => true` was added. Add it to every collection meant to be public.
+- **Admin writes require the request origin in `csrf` (2026-12-04):** a cookie-authenticated write from an origin missing from the allowlist is treated as anonymous and returns 403 `You are not allowed to perform this action`, while reads still work because public reads need no auth. `src/payload.config.ts` now derives apex + `www` from `SITE_URL`, adds `localhost`/`127.0.0.1` on 3000/3100 in dev, and accepts `CSRF_ORIGINS` for preview URLs. This is what blocked saving on `www.wichosu.com`.
+
+## Follow-ups
+
+- **`www.wichosu.com` serves a full duplicate of the site (2026-12-04):** there is no redirect to the apex. The code tolerates www now, but a Cloudflare redirect to `https://wichosu.com` is still wanted for canonical URLs and to avoid origin bugs.
+- **The local dev admin password was reset during CSRF testing (2026-12-04):** the `luiscalderonmiranda@gmail.com` row in the local `users` table no longer has its old password; change it in the admin when convenient.
 
 ## Frontend styling
 
